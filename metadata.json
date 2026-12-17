@@ -1,0 +1,6 @@
+{
+  "name": "DARKNESS LIVE",
+  "description": "Plataforma profissional de gerenciamento de transmissões ao vivo com integração OBS Studio, LivePix.gg, Chat, Voice TTS, Music e controle mobile sincronizado.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,181 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Streamer account profile, channel configuration, stream metrics, and private overlay key.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "channelId": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "overlayKey": { "type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "streamTitle": { "type": "string", "maxLength": 140 },
+        "streamCategory": { "type": "string", "maxLength": 80 },
+        "isLive": { "type": "boolean" },
+        "viewerCount": { "type": "number" },
+        "goalTitle": { "type": "string", "maxLength": 100 },
+        "goalTarget": { "type": "number" },
+        "goalCurrent": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "channelId", "overlayKey", "isLive", "createdAt", "updatedAt"]
+    },
+    "OverlayConfig": {
+      "title": "OverlayConfig",
+      "description": "Visual and layout settings for an individual OBS Browser Source overlay widget.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "widgetType": { "type": "string", "enum": ["alerts", "chat", "donations", "music", "goal", "events"] },
+        "enabled": { "type": "boolean" },
+        "accentColor": { "type": "string", "maxLength": 32 },
+        "textColor": { "type": "string", "maxLength": 32 },
+        "bgColor": { "type": "string", "maxLength": 32 },
+        "fontFamily": { "type": "string", "maxLength": 64 },
+        "fontSize": { "type": "number" },
+        "position": { "type": "string", "enum": ["top-left", "top-right", "bottom-left", "bottom-right", "center"] },
+        "opacity": { "type": "number" },
+        "animation": { "type": "string", "enum": ["slide", "fade", "scale", "neon-pulse"] },
+        "durationMs": { "type": "number" },
+        "volume": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "widgetType", "enabled", "updatedAt"]
+    },
+    "AlertRule": {
+      "title": "AlertRule",
+      "description": "Customizable alert template for donations, followers, subscribers, and custom events.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["donation", "follow", "sub", "special", "custom"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "messageTemplate": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "soundPreset": { "type": "string", "maxLength": 64 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "animation": { "type": "string", "enum": ["slide", "fade", "scale", "neon-pulse"] },
+        "durationMs": { "type": "number" },
+        "volume": { "type": "number" },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "type", "title", "messageTemplate", "enabled", "createdAt", "updatedAt"]
+    },
+    "DonationRecord": {
+      "title": "DonationRecord",
+      "description": "Recorded donation event from LivePix webhook or local test alert.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "donorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 8 },
+        "message": { "type": "string", "maxLength": 300 },
+        "source": { "type": "string", "enum": ["livepix", "local_test"] },
+        "ttsSpoken": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "donorName", "amount", "currency", "source", "createdAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Live chat message stored in the channel moderation log.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "author": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "platform": { "type": "string", "enum": ["darkness", "twitch", "youtube"] },
+        "role": { "type": "string", "enum": ["viewer", "mod", "broadcaster"] },
+        "deleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "author", "message", "platform", "deleted", "createdAt"]
+    },
+    "MusicTrack": {
+      "title": "MusicTrack",
+      "description": "Music request item in the streamer's queue.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "artist": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "requestedBy": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "durationSec": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "approved", "playing", "rejected", "played"] },
+        "spotifyUri": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "artist", "requestedBy", "status", "createdAt", "updatedAt"]
+    },
+    "IntegrationStatus": {
+      "title": "IntegrationStatus",
+      "description": "Non-secret integration configuration metadata (LivePix, Spotify, Twitch, YouTube).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "provider": { "type": "string", "enum": ["livepix", "spotify", "twitch", "youtube"] },
+        "connected": { "type": "boolean" },
+        "accountLabel": { "type": "string", "maxLength": 100 },
+        "webhookPath": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "provider", "connected", "updatedAt"]
+    },
+    "TtsSettings": {
+      "title": "TtsSettings",
+      "description": "Text-to-speech configuration for Darkness Voice.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "enabled": { "type": "boolean" },
+        "voiceName": { "type": "string", "maxLength": 120 },
+        "volume": { "type": "number" },
+        "rate": { "type": "number" },
+        "minDonationAmount": { "type": "number" },
+        "ignoredWords": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "enabled", "volume", "rate", "minDonationAmount", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private streamer profile and channel configuration owned strictly by userId."
+    },
+    "/users/{userId}/overlayConfigs/{widgetType}": {
+      "schema": { "$ref": "#/entities/OverlayConfig" },
+      "description": "Per-widget OBS Browser Source customization settings."
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/AlertRule" },
+      "description": "Alert templates for donations, follows, subs, and custom events."
+    },
+    "/users/{userId}/donations/{donationId}": {
+      "schema": { "$ref": "#/entities/DonationRecord" },
+      "description": "Persisted LivePix and test donation history."
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Channel chat messages and moderation flags."
+    },
+    "/users/{userId}/musicQueue/{trackId}": {
+      "schema": { "$ref": "#/entities/MusicTrack" },
+      "description": "Viewer music requests and playback queue state."
+    },
+    "/users/{userId}/integrations/{provider}": {
+      "schema": { "$ref": "#/entities/IntegrationStatus" },
+      "description": "Non-secret integration status and public channel labels."
+    },
+    "/users/{userId}/ttsSettings/{docId}": {
+      "schema": { "$ref": "#/entities/TtsSettings" },
+      "description": "Text-to-speech voice settings and word filters."
+    }
+  }
+}

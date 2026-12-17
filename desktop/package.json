@@ -1,0 +1,39 @@
+{
+  "name": "darkness-live-desktop",
+  "version": "1.0.0",
+  "description": "DARKNESS LIVE — Aplicativo Windows para gerenciamento de transmissões e integração OBS Studio",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "live.darkness.desktop",
+    "productName": "DARKNESS LIVE",
+    "directories": {
+      "output": "dist-win"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "web-dist/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "darkness-live-windows-setup.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  }
+}

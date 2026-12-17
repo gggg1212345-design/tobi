@@ -1,0 +1,335 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'channelId', 'overlayKey', 'isLive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'photoURL', 'channelId', 'overlayKey',
+          'streamTitle', 'streamCategory', 'isLive', 'viewerCount',
+          'goalTitle', 'goalTarget', 'goalCurrent', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.channelId is string && data.channelId.size() >= 3 && data.channelId.size() <= 64 && data.channelId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.overlayKey is string && data.overlayKey.size() >= 16 && data.overlayKey.size() <= 128 && data.overlayKey.matches('^[a-zA-Z0-9_\\-]+$')
+        && (!('streamTitle' in data) || (data.streamTitle is string && data.streamTitle.size() <= 140))
+        && (!('streamCategory' in data) || (data.streamCategory is string && data.streamCategory.size() <= 80))
+        && data.isLive is bool
+        && (!('viewerCount' in data) || (data.viewerCount is number && data.viewerCount >= 0 && data.viewerCount <= 10000000))
+        && (!('goalTitle' in data) || (data.goalTitle is string && data.goalTitle.size() <= 100))
+        && (!('goalTarget' in data) || (data.goalTarget is number && data.goalTarget >= 1 && data.goalTarget <= 10000000))
+        && (!('goalCurrent' in data) || (data.goalCurrent is number && data.goalCurrent >= 0 && data.goalCurrent <= 10000000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOverlayConfig(data, userId, widgetType) {
+      return data.keys().hasAll(['ownerId', 'widgetType', 'enabled', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'widgetType', 'enabled', 'accentColor', 'textColor', 'bgColor',
+          'fontFamily', 'fontSize', 'position', 'opacity', 'animation', 'durationMs',
+          'volume', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.widgetType is string && data.widgetType == widgetType
+        && data.widgetType in ['alerts', 'chat', 'donations', 'music', 'goal', 'events']
+        && data.enabled is bool
+        && (!('accentColor' in data) || (data.accentColor is string && data.accentColor.size() <= 32))
+        && (!('textColor' in data) || (data.textColor is string && data.textColor.size() <= 32))
+        && (!('bgColor' in data) || (data.bgColor is string && data.bgColor.size() <= 32))
+        && (!('fontFamily' in data) || (data.fontFamily is string && data.fontFamily.size() <= 64))
+        && (!('fontSize' in data) || (data.fontSize is number && data.fontSize >= 10 && data.fontSize <= 72))
+        && (!('position' in data) || (data.position in ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'center']))
+        && (!('opacity' in data) || (data.opacity is number && data.opacity >= 0 && data.opacity <= 100))
+        && (!('animation' in data) || (data.animation in ['slide', 'fade', 'scale', 'neon-pulse']))
+        && (!('durationMs' in data) || (data.durationMs is number && data.durationMs >= 1000 && data.durationMs <= 30000))
+        && (!('volume' in data) || (data.volume is number && data.volume >= 0 && data.volume <= 100))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAlertRule(data, userId) {
+      return data.keys().hasAll(['ownerId', 'type', 'title', 'messageTemplate', 'enabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'type', 'title', 'messageTemplate', 'soundPreset', 'imageUrl',
+          'animation', 'durationMs', 'volume', 'enabled', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.type in ['donation', 'follow', 'sub', 'special', 'custom']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.messageTemplate is string && data.messageTemplate.size() >= 1 && data.messageTemplate.size() <= 240
+        && (!('soundPreset' in data) || (data.soundPreset is string && data.soundPreset.size() <= 64))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500))
+        && (!('animation' in data) || (data.animation in ['slide', 'fade', 'scale', 'neon-pulse']))
+        && (!('durationMs' in data) || (data.durationMs is number && data.durationMs >= 1000 && data.durationMs <= 30000))
+        && (!('volume' in data) || (data.volume is number && data.volume >= 0 && data.volume <= 100))
+        && data.enabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDonationRecord(data, userId) {
+      return data.keys().hasAll(['ownerId', 'donorName', 'amount', 'currency', 'source', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'donorName', 'amount', 'currency', 'message', 'source', 'ttsSpoken', 'createdAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.donorName is string && data.donorName.size() >= 1 && data.donorName.size() <= 80
+        && data.amount is number && data.amount >= 0.01 && data.amount <= 1000000
+        && data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 8
+        && (!('message' in data) || (data.message is string && data.message.size() <= 300))
+        && data.source in ['livepix', 'local_test']
+        && (!('ttsSpoken' in data) || data.ttsSpoken is bool)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.keys().hasAll(['ownerId', 'author', 'message', 'platform', 'deleted', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'author', 'message', 'platform', 'role', 'deleted', 'createdAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.author is string && data.author.size() >= 1 && data.author.size() <= 64
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 500
+        && data.platform in ['darkness', 'twitch', 'youtube']
+        && (!('role' in data) || data.role in ['viewer', 'mod', 'broadcaster'])
+        && data.deleted is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMusicTrack(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'artist', 'requestedBy', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'artist', 'requestedBy', 'durationSec',
+          'status', 'spotifyUri', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.artist is string && data.artist.size() >= 1 && data.artist.size() <= 100
+        && data.requestedBy is string && data.requestedBy.size() >= 1 && data.requestedBy.size() <= 64
+        && (!('durationSec' in data) || (data.durationSec is number && data.durationSec >= 1 && data.durationSec <= 7200))
+        && data.status in ['pending', 'approved', 'playing', 'rejected', 'played']
+        && (!('spotifyUri' in data) || (data.spotifyUri is string && data.spotifyUri.size() <= 160))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidIntegrationStatus(data, userId, provider) {
+      return data.keys().hasAll(['ownerId', 'provider', 'connected', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'provider', 'connected', 'accountLabel', 'webhookPath', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.provider is string && data.provider == provider
+        && data.provider in ['livepix', 'spotify', 'twitch', 'youtube']
+        && data.connected is bool
+        && (!('accountLabel' in data) || (data.accountLabel is string && data.accountLabel.size() <= 100))
+        && (!('webhookPath' in data) || (data.webhookPath is string && data.webhookPath.size() <= 200))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTtsSettings(data, userId) {
+      return data.keys().hasAll(['ownerId', 'enabled', 'volume', 'rate', 'minDonationAmount', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'enabled', 'voiceName', 'volume', 'rate', 'minDonationAmount', 'ignoredWords', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.enabled is bool
+        && (!('voiceName' in data) || (data.voiceName is string && data.voiceName.size() <= 120))
+        && data.volume is number && data.volume >= 0 && data.volume <= 100
+        && data.rate is number && data.rate >= 0.5 && data.rate <= 2.0
+        && data.minDonationAmount is number && data.minDonationAmount >= 0 && data.minDonationAmount <= 100000
+        && (!('ignoredWords' in data) || (
+          data.ignoredWords is list &&
+          data.ignoredWords.size() <= 50 &&
+          (data.ignoredWords.size() == 0 || (data.ignoredWords[0] is string && data.ignoredWords[0].size() <= 64))
+        ))
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'overlayKey', 'streamTitle', 'streamCategory',
+          'isLive', 'viewerCount', 'goalTitle', 'goalTarget', 'goalCurrent', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /overlayConfigs/{widgetType} {
+        allow get: if isValidId(userId) && isValidId(widgetType) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(widgetType)
+          && isOwner(userId)
+          && isValidOverlayConfig(incoming(), userId, widgetType)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(widgetType)
+          && isOwner(userId)
+          && isValidOverlayConfig(incoming(), userId, widgetType)
+          && incoming().ownerId == existing().ownerId
+          && incoming().widgetType == existing().widgetType
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'enabled', 'accentColor', 'textColor', 'bgColor', 'fontFamily',
+            'fontSize', 'position', 'opacity', 'animation', 'durationMs', 'volume', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(widgetType) && isOwner(userId);
+      }
+
+      match /alerts/{alertId} {
+        allow get: if isValidId(userId) && isValidId(alertId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(alertId)
+          && isOwner(userId)
+          && isValidAlertRule(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(alertId)
+          && isOwner(userId)
+          && isValidAlertRule(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'type', 'title', 'messageTemplate', 'soundPreset', 'imageUrl',
+            'animation', 'durationMs', 'volume', 'enabled', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(alertId) && isOwner(userId);
+      }
+
+      match /donations/{donationId} {
+        allow get: if isValidId(userId) && isValidId(donationId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(donationId)
+          && isOwner(userId)
+          && isValidDonationRecord(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(donationId)
+          && isOwner(userId)
+          && isValidDonationRecord(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['ttsSpoken']);
+        allow delete: if isValidId(userId) && isValidId(donationId) && isOwner(userId);
+      }
+
+      match /chatMessages/{messageId} {
+        allow get: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(messageId)
+          && isOwner(userId)
+          && isValidChatMessage(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(messageId)
+          && isOwner(userId)
+          && isValidChatMessage(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['deleted']);
+        allow delete: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+      }
+
+      match /musicQueue/{trackId} {
+        allow get: if isValidId(userId) && isValidId(trackId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(trackId)
+          && isOwner(userId)
+          && isValidMusicTrack(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(trackId)
+          && isOwner(userId)
+          && isValidMusicTrack(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && existing().status != 'played'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(trackId) && isOwner(userId);
+      }
+
+      match /integrations/{provider} {
+        allow get: if isValidId(userId) && isValidId(provider) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(provider)
+          && isOwner(userId)
+          && isValidIntegrationStatus(incoming(), userId, provider)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(provider)
+          && isOwner(userId)
+          && isValidIntegrationStatus(incoming(), userId, provider)
+          && incoming().ownerId == existing().ownerId
+          && incoming().provider == existing().provider
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['connected', 'accountLabel', 'webhookPath', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /ttsSettings/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidTtsSettings(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidTtsSettings(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'enabled', 'voiceName', 'volume', 'rate', 'minDonationAmount', 'ignoredWords', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+    }
+  }
+}
